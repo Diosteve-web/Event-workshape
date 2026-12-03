@@ -1,11 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signInWithPopup } from "firebase/auth";
+import { getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import { authApi } from "@/lib/api";
-import { getGoogleAuth } from "@/lib/firebase-client";
+import {
+  canUsePopupFallback,
+  clearPendingGoogleFlow,
+  getFirebaseAuthErrorMessage,
+  getGoogleAuth,
+  readPendingGoogleFlow,
+  savePendingGoogleFlow,
+  shouldFallbackToPopup,
+} from "@/lib/firebase-client";
 import AuthFrame from "@/components/auth/AuthFrame";
 import Button from "@/components/ui/Button";
 import { Input, Select } from "@/components/ui/Field";
@@ -32,10 +40,74 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
+  const redirectCheckedRef = useRef(false);
 
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
   }
+
+  const completeGoogleSignup = useCallback(
+    async (firebaseUser, organizationName, organizationType) => {
+      const token = await firebaseUser.getIdToken();
+      const response = await authApi.googleOrganizerSignup(
+        token,
+        organizationName.trim(),
+        organizationType
+      );
+      router.replace(response.data.home);
+      router.refresh();
+    },
+    [router]
+  );
+
+  // Run once on mount to complete any returning signInWithRedirect flow
+  useEffect(() => {
+    if (redirectCheckedRef.current) return;
+    redirectCheckedRef.current = true;
+
+    let active = true;
+    const pendingFlow = readPendingGoogleFlow();
+    if (pendingFlow?.mode === "organizer-signup") {
+      setGoogleLoading(true);
+      setForm((current) => ({
+        ...current,
+        organizationName: pendingFlow.organizationName || current.organizationName,
+        organizationType: pendingFlow.organizationType || current.organizationType,
+      }));
+    }
+
+    (async () => {
+      try {
+        const { auth } = getGoogleAuth();
+        const result = await getRedirectResult(auth);
+        if (!active || !result?.user) {
+          if (active) setGoogleLoading(false);
+          return;
+        }
+
+        const organizationName = pendingFlow?.organizationName?.trim() || "";
+        const organizationType = pendingFlow?.organizationType || ORGANIZATION_TYPES[0];
+        if (organizationName.length < 2) {
+          setError("Enter your organization name before continuing with Google.");
+          setGoogleLoading(false);
+          return;
+        }
+
+        await completeGoogleSignup(result.user, organizationName, organizationType);
+      } catch (requestError) {
+        if (!active) return;
+        const message = getFirebaseAuthErrorMessage(requestError);
+        if (message) setError(message);
+        setGoogleLoading(false);
+      } finally {
+        clearPendingGoogleFlow();
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [completeGoogleSignup]);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -69,7 +141,10 @@ export default function RegisterPage() {
 
   async function onGoogleSignup() {
     setError("");
-    if (form.organizationName.trim().length < 2) {
+    const organizationName = form.organizationName.trim();
+    const organizationType = form.organizationType;
+
+    if (organizationName.length < 2) {
       setError("Enter your organization name before continuing with Google.");
       return;
     }
@@ -77,19 +152,29 @@ export default function RegisterPage() {
     setGoogleLoading(true);
     try {
       const { auth, googleProvider } = getGoogleAuth();
-      const result = await signInWithPopup(auth, googleProvider);
-      const token = await result.user.getIdToken();
-      const response = await authApi.googleOrganizerSignup(
-        token,
-        form.organizationName.trim(),
-        form.organizationType
-      );
-      router.replace(response.data.home);
-      router.refresh();
-    } catch (requestError) {
-      if (requestError.code !== "auth/popup-closed-by-user") {
-        setError(requestError.message || "Google signup failed. Please try again.");
+      savePendingGoogleFlow({
+        mode: "organizer-signup",
+        organizationName,
+        organizationType,
+      });
+
+      try {
+        // Primary flow: full-page redirect (no await before this call)
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      } catch (redirectError) {
+        clearPendingGoogleFlow();
+        if (canUsePopupFallback() && shouldFallbackToPopup(redirectError)) {
+          const result = await signInWithPopup(auth, googleProvider);
+          await completeGoogleSignup(result.user, organizationName, organizationType);
+          return;
+        }
+        throw redirectError;
       }
+    } catch (requestError) {
+      clearPendingGoogleFlow();
+      const message = getFirebaseAuthErrorMessage(requestError);
+      if (message) setError(message);
       setGoogleLoading(false);
     }
   }
@@ -137,7 +222,7 @@ export default function RegisterPage() {
           className="w-full border-slate-200 py-3"
         >
           <span aria-hidden="true" className="font-extrabold text-blue-600">G</span>
-          Sign up with Google
+          {googleLoading ? "Redirecting to Google..." : "Sign up with Google"}
         </Button>
 
         <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">

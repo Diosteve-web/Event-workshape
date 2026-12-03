@@ -1,12 +1,20 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { signInWithPopup } from "firebase/auth";
+import { getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import { Eye, EyeOff } from "lucide-react";
 import { authApi } from "@/lib/api";
-import { getGoogleAuth } from "@/lib/firebase-client";
+import {
+  canUsePopupFallback,
+  clearPendingGoogleFlow,
+  getFirebaseAuthErrorMessage,
+  getGoogleAuth,
+  readPendingGoogleFlow,
+  savePendingGoogleFlow,
+  shouldFallbackToPopup,
+} from "@/lib/firebase-client";
 import { fieldErrors } from "@/lib/format";
 import AuthFrame from "@/components/auth/AuthFrame";
 import Button from "@/components/ui/Button";
@@ -26,6 +34,61 @@ function LoginForm() {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
   const [studentDenied, setStudentDenied] = useState(false);
+  const redirectCheckedRef = useRef(false);
+
+  const completeGoogleLogin = useCallback(
+    async (firebaseUser) => {
+      const token = await firebaseUser.getIdToken();
+      const response = await authApi.googleLogin(token);
+      router.replace(response.data.home);
+      router.refresh();
+    },
+    [router]
+  );
+
+  const handleGoogleError = useCallback((requestError) => {
+    if (requestError?.status === 403 && requestError?.data?.role === "student") {
+      setStudentDenied(true);
+      return;
+    }
+
+    const message = getFirebaseAuthErrorMessage(requestError);
+    if (message) setError(message);
+  }, []);
+
+  // Run once on mount to consume any returning signInWithRedirect result
+  useEffect(() => {
+    if (redirectCheckedRef.current) return;
+    redirectCheckedRef.current = true;
+
+    let active = true;
+    const pendingFlow = readPendingGoogleFlow();
+    if (pendingFlow?.mode === "login") {
+      setGoogleLoading(true);
+    }
+
+    (async () => {
+      try {
+        const { auth } = getGoogleAuth();
+        const result = await getRedirectResult(auth);
+        if (!active || !result?.user) {
+          if (active) setGoogleLoading(false);
+          return;
+        }
+        await completeGoogleLogin(result.user);
+      } catch (requestError) {
+        if (!active) return;
+        handleGoogleError(requestError);
+        setGoogleLoading(false);
+      } finally {
+        clearPendingGoogleFlow();
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [completeGoogleLogin, handleGoogleError]);
 
   async function onSubmit(event) {
     event.preventDefault();
@@ -59,18 +122,27 @@ function LoginForm() {
     setError("");
     setStudentDenied(false);
     setGoogleLoading(true);
+
     try {
       const { auth, googleProvider } = getGoogleAuth();
-      const result = await signInWithPopup(auth, googleProvider);
-      const token = await result.user.getIdToken();
-      const response = await authApi.googleLogin(token);
-      router.replace(response.data.home);
-      router.refresh();
-    } catch (requestError) {
-      if (requestError.status === 403 && requestError.data?.role === "student") setStudentDenied(true);
-      else if (requestError.code !== "auth/popup-closed-by-user") {
-        setError(requestError.message || "Google sign-in failed. Please try again.");
+      savePendingGoogleFlow({ mode: "login" });
+
+      try {
+        // Primary flow: full-page redirect (no await before this call)
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      } catch (redirectError) {
+        clearPendingGoogleFlow();
+        if (canUsePopupFallback() && shouldFallbackToPopup(redirectError)) {
+          const result = await signInWithPopup(auth, googleProvider);
+          await completeGoogleLogin(result.user);
+          return;
+        }
+        throw redirectError;
       }
+    } catch (requestError) {
+      clearPendingGoogleFlow();
+      handleGoogleError(requestError);
       setGoogleLoading(false);
     }
   }
@@ -95,7 +167,7 @@ function LoginForm() {
         className="w-full border-slate-200 py-3"
       >
         <span aria-hidden="true" className="font-extrabold text-blue-600">G</span>
-        Continue with Google
+        {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
       </Button>
 
       <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">
