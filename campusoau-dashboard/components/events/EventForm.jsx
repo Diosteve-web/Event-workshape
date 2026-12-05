@@ -1,13 +1,16 @@
 "use client";
 import { useState } from "react";
+import { Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
+import { useAuth } from "@/context/AuthContext";
 import { fieldErrors, idOf, toLocalInput } from "@/lib/format";
 import Button from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { Alert, Spinner } from "@/components/ui/States";
 
 const empty = { title: "", description: "", venue: "", startTime: "", endTime: "", category: "", capacity: "", coverImage: "", tags: "" };
+const CATEGORIES = ["tech", "academic", "social", "sports", "cultural", "religious", "other"];
 
 function fromEvent(e) {
   return {
@@ -35,10 +38,12 @@ function buildPayload(f) {
 }
 
 export default function EventForm({ initial, submitLabel, onSubmit, onCancel }) {
+  const { isAdmin } = useAuth();
   const [f, setF] = useState(initial ? fromEvent(initial) : empty);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const venues = useAsync(() => api.get("/venues"), []);
   const venueList = venues.data?.data?.venues ?? [];
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -59,15 +64,43 @@ export default function EventForm({ initial, submitLabel, onSubmit, onCancel }) 
     return e;
   }
 
-  async function submit(ev) {
-    ev.preventDefault();
+  async function generateDescription() {
+    setFormError("");
+    if (f.title.trim().length < 3) {
+      setErrors((current) => ({ ...current, title: "Add an event title before asking AI to write." }));
+      return;
+    }
+    if (f.description.trim().length < 5) {
+      setFormError("Add a few event details in the description box first so AI can write an accurate summary.");
+      return;
+    }
+
+    setGenerating(true);
+    try {
+      const venueName = venueList.find((venue) => venue._id === f.venue)?.name;
+      const response = await api.post("/ai/describe", {
+        title: f.title.trim(),
+        notes: f.description.trim(),
+        category: f.category || "other",
+        venueName,
+      });
+      setF((current) => ({ ...current, description: response.data.description }));
+    } catch (requestError) {
+      setFormError(requestError.message || "Could not generate an event description.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function submit(ev, saveDraft = false) {
+    ev?.preventDefault();
     setFormError("");
     const v = validate();
     setErrors(v);
     if (Object.keys(v).length) return;
     setSaving(true);
     try {
-      await onSubmit(buildPayload(f));
+      await onSubmit({ ...buildPayload(f), ...(initial ? {} : { saveDraft }) });
     } catch (err) {
       setFormError(err.message);
       setErrors(fieldErrors(err.errors));
@@ -76,16 +109,26 @@ export default function EventForm({ initial, submitLabel, onSubmit, onCancel }) 
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5 rounded-2xl bg-white p-5 shadow-card sm:p-7">
+    <form onSubmit={submit} noValidate className="glass-panel space-y-5 p-5 sm:p-7">
       {formError && <Alert tone="error">{formError}</Alert>}
       <Input id="title" label="Title" required value={f.title} onChange={set("title")} error={errors.title} />
-      <Textarea id="description" label="Description" required value={f.description} onChange={set("description")} error={errors.description} />
+      <div>
+        <Textarea id="description" label="Event details and description" required value={f.description} onChange={set("description")} error={errors.description}
+          hint="Add the key details first. You can ask AI to polish them into a short event description." />
+        <Button type="button" variant="secondary" size="sm" icon={Sparkles} loading={generating} disabled={saving}
+          onClick={generateDescription} className="mt-2">
+          Write description with AI
+        </Button>
+      </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Select id="venue" label="Venue" required value={f.venue} onChange={set("venue")} error={errors.venue || (venues.error && "Couldn't load venues.")} disabled={venues.loading}>
           <option value="">{venues.loading ? "Loading venues…" : "Select a venue"}</option>
           {venueList.map((v) => <option key={v._id} value={v._id}>{v.name}</option>)}
         </Select>
-        <Input id="category" label="Category" required value={f.category} onChange={set("category")} error={errors.category} hint="Must be a category your backend accepts." />
+        <Select id="category" label="Category" required value={f.category} onChange={set("category")} error={errors.category}>
+          <option value="">Select a category</option>
+          {CATEGORIES.map((category) => <option key={category} value={category}>{category[0].toUpperCase() + category.slice(1)}</option>)}
+        </Select>
         <Input id="startTime" label="Starts" type="datetime-local" required value={f.startTime} onChange={set("startTime")} error={errors.startTime} />
         <Input id="endTime" label="Ends" type="datetime-local" required value={f.endTime} onChange={set("endTime")} error={errors.endTime} />
         <Input id="capacity" label="Capacity" type="number" min="1" step="1" value={f.capacity} onChange={set("capacity")} error={errors.capacity} />
@@ -94,7 +137,8 @@ export default function EventForm({ initial, submitLabel, onSubmit, onCancel }) 
       <Input id="tags" label="Tags" value={f.tags} onChange={set("tags")} error={errors.tags} hint="Separate with commas." />
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onCancel} disabled={saving}>Cancel</Button>
-        <Button type="submit" loading={saving}>{submitLabel}</Button>
+        {!initial && <Button variant="secondary" loading={saving} disabled={generating} onClick={(event) => submit(event, true)}>Save draft</Button>}
+        <Button type="submit" loading={saving} disabled={generating}>{initial ? submitLabel : isAdmin ? "Publish event" : "Submit for review"}</Button>
       </div>
       {venues.loading && <p className="flex items-center gap-2 text-xs text-slate-500"><Spinner className="h-3 w-3" /> Loading venues…</p>}
     </form>

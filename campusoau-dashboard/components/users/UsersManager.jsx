@@ -31,10 +31,10 @@ export default function UsersManager() {
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
           <input aria-label="Search users" placeholder="Search by name, email or matric number…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm" />
+            className="w-full rounded-xl border border-violet-200 bg-white/80 py-2.5 pl-10 pr-3 text-sm" />
         </div>
         <select aria-label="Filter by role" value={role} onChange={(e) => { setPage(1); router.replace(e.target.value ? `/admin/users?role=${e.target.value}` : "/admin/users"); }}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          className="rounded-xl border border-violet-200 bg-white/80 px-3.5 py-2.5 text-sm">
           <option value="">All roles</option><option value="student">Students</option><option value="organizer">Organizers</option><option value="admin">Admins</option>
         </select>
       </div>
@@ -44,7 +44,7 @@ export default function UsersManager() {
       ) : (
         <ul className={`space-y-3 ${loading ? "opacity-60" : ""}`}>
           {users.map((u) => (
-            <li key={u._id} className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-card lg:flex-row lg:items-center lg:justify-between">
+            <li key={u._id} className="glass-panel flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={u.fullname} />
                 <div className="min-w-0">

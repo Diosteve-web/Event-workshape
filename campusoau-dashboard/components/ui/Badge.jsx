@@ -1,10 +1,10 @@
 const TONES = {
-  indigo: "bg-indigo-50 text-indigo-700",
+  indigo: "bg-violet-100 text-violet-800",
   green: "bg-emerald-50 text-emerald-700",
   amber: "bg-amber-50 text-amber-700",
   red: "bg-red-50 text-red-700",
   slate: "bg-slate-100 text-slate-600",
-  navy: "bg-navy-900 text-white",
+  navy: "bg-violet-900 text-white",
 };
 
 export default function Badge({ tone = "slate", children }) {

@@ -7,7 +7,7 @@ export function Spinner({ className = "h-5 w-5" }) {
 
 export function LoadingBlock({ label = "Loading…" }) {
   return (
-    <div role="status" className="flex items-center justify-center gap-3 rounded-2xl bg-white py-16 text-sm text-slate-500 shadow-card">
+    <div role="status" className="glass-panel flex items-center justify-center gap-3 py-16 text-sm text-slate-500">
       <Spinner /> {label}
     </div>
   );
@@ -15,8 +15,8 @@ export function LoadingBlock({ label = "Loading…" }) {
 
 export function EmptyState({ icon: Icon = Inbox, title, message, action }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl bg-white px-6 py-14 text-center shadow-card">
-      <div className="mb-4 rounded-2xl bg-indigo-50 p-3 text-indigo-600"><Icon className="h-6 w-6" aria-hidden /></div>
+    <div className="glass-panel flex flex-col items-center px-6 py-14 text-center">
+      <div className="mb-4 rounded-2xl bg-violet-100 p-3 text-primary"><Icon className="h-6 w-6" aria-hidden /></div>
       <h3 className="font-bold text-slate-900">{title}</h3>
       {message && <p className="mt-1 max-w-sm text-sm text-slate-500">{message}</p>}
       {action && <div className="mt-5">{action}</div>}
@@ -30,7 +30,7 @@ export function ErrorState({ error, onRetry }) {
   const Icon = forbidden ? Lock : error?.network ? WifiOff : AlertTriangle;
   const title = forbidden ? "You don't have access to this" : error?.network ? "You appear to be offline" : "Something went wrong";
   return (
-    <div role="alert" className="flex flex-col items-center rounded-2xl bg-white px-6 py-14 text-center shadow-card">
+    <div role="alert" className="glass-panel flex flex-col items-center px-6 py-14 text-center">
       <div className="mb-4 rounded-2xl bg-red-50 p-3 text-red-600"><Icon className="h-6 w-6" aria-hidden /></div>
       <h3 className="font-bold text-slate-900">{title}</h3>
       <p className="mt-1 max-w-sm text-sm text-slate-500">{error?.message}</p>
@@ -43,7 +43,7 @@ export function Alert({ tone = "error", children }) {
   const styles = {
     error: ["border-red-200 bg-red-50 text-red-800", AlertTriangle],
     success: ["border-emerald-200 bg-emerald-50 text-emerald-800", CheckCircle2],
-    info: ["border-indigo-200 bg-indigo-50 text-indigo-800", AlertTriangle],
+    info: ["border-violet-200 bg-violet-50 text-violet-800", AlertTriangle],
   }[tone];
   const Icon = styles[1];
   return (

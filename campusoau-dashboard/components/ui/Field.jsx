@@ -1,5 +1,5 @@
 const BASE =
-  "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full rounded-xl border bg-white/80 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors disabled:bg-slate-50 disabled:text-slate-500";
 
 export function Field({ id, label, error, hint, required, children }) {
   return (
@@ -19,7 +19,7 @@ const aria = (id, error, hint) => ({
   "aria-invalid": error ? true : undefined,
   "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,
 });
-const border = (error) => (error ? "border-red-400" : "border-slate-200 hover:border-slate-300");
+const border = (error) => (error ? "border-red-400" : "border-violet-200 hover:border-violet-300");
 
 export function Input({ id, label, error, hint, required, className = "", ...props }) {
   return (

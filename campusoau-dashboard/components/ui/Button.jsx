@@ -1,9 +1,9 @@
 import { Loader2 } from "lucide-react";
 
 const VARIANTS = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-700",
+  primary: "bg-primary text-white hover:bg-primary-hover",
   gold: "bg-gold-400 text-navy-900 hover:bg-gold-300",
-  secondary: "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50",
+  secondary: "border border-violet-200/80 bg-white/80 text-slate-700 hover:bg-violet-50",
   danger: "bg-red-600 text-white hover:bg-red-700",
   ghost: "text-slate-600 hover:bg-slate-100",
 };

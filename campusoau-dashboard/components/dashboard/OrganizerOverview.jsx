@@ -10,44 +10,52 @@ import Badge from "@/components/ui/Badge";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/States";
 import StatCard from "./StatCard";
 import WelcomeBanner from "./WelcomeBanner";
+import CampusAssistant from "@/components/ai/CampusAssistant";
 
 export default function OrganizerOverview() {
   const { user } = useAuth();
-  const { data, error, loading, reload } = useAsync(() => api.get("/events/mine"), []);
+  const { data, error, loading, reload } = useAsync(() => api.get("/events/mine", { limit: 100 }), []);
   const events = data?.data?.events ?? [];
-  const upcoming = events.filter((e) => eventStatus(e).label !== "Ended");
-  const ended = events.length - upcoming.length;
+  const isPending = (event) => event.approvalStatus === "pending";
+  const isPublished = (event) => event.isPublished && event.approvalStatus !== "rejected";
+  const upcoming = events.filter((event) => isPublished(event) && eventStatus(event).label !== "Ended");
+  const pending = events.filter(isPending).length;
+  const ended = events.filter((event) => isPublished(event) && eventStatus(event).label === "Ended").length;
   const next = [...upcoming].sort((a, b) => new Date(a.startTime) - new Date(b.startTime)).slice(0, 5);
 
   return (
     <>
-      <WelcomeBanner name={firstName(user.fullname)} text="Create events, keep them up to date and see what's coming up on campus." href="/organizer/events/new" label="Create event" />
+      <WelcomeBanner name={firstName(user.fullname)} text="Share what your organization is planning and keep track of what’s coming up on campus." href="/organizer/events/new" label="Create event" />
       {loading && !data ? <LoadingBlock /> : error ? <ErrorState error={error} onRetry={reload} /> : (
-        <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
-            <StatCard icon={CalendarDays} label="Total events" value={events.length} tone="blue" />
-            <StatCard icon={CalendarClock} label="Upcoming or live" value={upcoming.length} tone="purple" />
-            <StatCard icon={CalendarCheck} label="Ended" value={ended} tone="green" />
-          </div>
-          <section className="rounded-2xl bg-white p-5 shadow-card">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-bold text-slate-900">Your next events</h2>
-              <Link href="/organizer/events" className="text-sm font-semibold text-indigo-600 hover:underline">View all</Link>
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,.8fr)]">
+          <div>
+            <div className="mb-5 grid gap-4 sm:grid-cols-3">
+              <StatCard icon={CalendarDays} label="Total events" value={events.length} tone="blue" />
+              <StatCard icon={CalendarClock} label="Pending review" value={pending} tone="purple" />
+              <StatCard icon={CalendarCheck} label="Upcoming or live" value={upcoming.length} tone="green" />
             </div>
-            {next.length === 0 ? (
-              <EmptyState icon={CalendarPlus} title="Nothing scheduled" message="Events you create will show up here." action={<Link href="/organizer/events/new" className={buttonClasses("primary")}>Create event</Link>} />
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {next.map((e) => (
-                  <li key={e._id} className="flex items-center justify-between gap-3 py-3">
-                    <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{e.title}</p><p className="text-sm text-slate-500">{formatDateTime(e.startTime)}</p></div>
-                    <Badge tone={eventStatus(e).tone}>{eventStatus(e).label}</Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+            <section className="glass-panel p-5 sm:p-6">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-bold text-slate-900">Your next events</h2>
+                <Link href="/organizer/events" className="text-sm font-semibold text-primary hover:underline">View all</Link>
+              </div>
+              {next.length === 0 ? (
+                <EmptyState icon={CalendarPlus} title="Nothing scheduled" message="Published events will appear here." action={<Link href="/organizer/events/new" className={buttonClasses("primary")}>Create event</Link>} />
+              ) : (
+                <ul className="divide-y divide-violet-100">
+                  {next.map((event) => (
+                    <li key={event._id} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{event.title}</p><p className="text-sm text-slate-500">{formatDateTime(event.startTime)}</p></div>
+                      <Badge tone={eventStatus(event).tone}>{eventStatus(event).label}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {ended > 0 && <p className="mt-3 text-xs text-slate-500">{ended} past {ended === 1 ? "event" : "events"} in your directory.</p>}
+            </section>
+          </div>
+          <CampusAssistant />
+        </div>
       )}
     </>
   );

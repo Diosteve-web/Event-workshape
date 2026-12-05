@@ -14,10 +14,19 @@ function Body({ id }) {
   const e = data?.data?.event;
   if (!e) return null;
   const status = eventStatus(e);
+  const approvalStatus = e.isCancelled
+    ? { label: "Cancelled", tone: "red" }
+    : e.approvalStatus === "pending"
+      ? { label: "Pending review", tone: "amber" }
+      : e.approvalStatus === "rejected"
+        ? { label: "Rejected", tone: "red" }
+        : e.approvalStatus === "draft" || (!e.approvalStatus && !e.isPublished)
+          ? { label: "Draft", tone: "slate" }
+          : { label: "Approved", tone: "green" };
   return (
     <div className="space-y-4">
       {e.coverImage && <img src={e.coverImage} alt="" className="h-44 w-full rounded-2xl object-cover" />}
-      <div className="flex flex-wrap items-center gap-2"><Badge tone={status.tone}>{status.label}</Badge>{e.category && <Badge tone="slate">{e.category}</Badge>}</div>
+      <div className="flex flex-wrap items-center gap-2"><Badge tone={approvalStatus.tone}>{approvalStatus.label}</Badge>{e.isPublished && <Badge tone={status.tone}>{status.label}</Badge>}{e.category && <Badge tone="slate">{e.category}</Badge>}</div>
       <p className="text-sm leading-relaxed text-slate-600">{e.description}</p>
       <dl className="space-y-2 text-sm text-slate-600">
         <div className="flex gap-2"><dt className="font-semibold text-slate-800">Starts</dt><dd>{formatDateTime(e.startTime)}</dd></div>

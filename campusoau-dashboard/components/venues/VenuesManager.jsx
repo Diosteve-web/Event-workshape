@@ -44,7 +44,7 @@ export default function VenuesManager() {
           {venues.map((v) => {
             const c = getCoords(v);
             return (
-              <li key={v._id} className="flex flex-col justify-between rounded-2xl bg-white p-5 shadow-card">
+              <li key={v._id} className="glass-panel flex flex-col justify-between p-5">
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-bold text-slate-900">{v.name}</h2>

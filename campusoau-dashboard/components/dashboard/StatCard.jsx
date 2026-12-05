@@ -7,7 +7,7 @@ const TONES = {
 
 export default function StatCard({ icon: Icon, label, value, tone = "blue" }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-card">
+    <div className="flex items-center gap-4 rounded-2xl border border-white/70 bg-white/75 p-5 shadow-card backdrop-blur-xl">
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${TONES[tone]}`}><Icon className="h-6 w-6" aria-hidden /></span>
       <div>
         <p className="text-2xl font-extrabold text-slate-900">{value ?? "—"}</p>

@@ -12,31 +12,24 @@ export const ROLE_LABELS = { student: "Student", organizer: "Organizer", admin: 
 export const PROXY_ALLOWLIST = [
   /^auth\/(me|logout)$/,
   /^events(\/[^/]+)?$/,
+  /^ai\/(describe|rag)$/,
   /^admin\/stats$/,
-  /^admin\/users(\/[^/]+(\/(role|ban))?)?$/,
+  /^admin\/events(\/[^/]+\/review)?$/,
+  /^admin\/users(\/[^/]+(\/(role|ban|verify))?)?$/,
   /^venues(\/[^/]+)?$/,
 ];
 
-// Items with `soon: true` have NO backend endpoint yet, so they are shown disabled.
 export const NAV = {
   admin: [
     { label: "Dashboard", href: "/admin", icon: "dashboard" },
     { label: "Events", href: "/admin/events", icon: "events" },
-    { label: "Organizers", href: "/admin/users?role=organizer", icon: "organizers" },
+    { label: "Organizers", href: "/admin/organizers", icon: "organizers" },
     { label: "Users", href: "/admin/users", icon: "users" },
-    { label: "Accreditation", icon: "accreditation", soon: true },
-    { label: "Bookings", icon: "bookings", soon: true },
-    { label: "Payments", icon: "payments", soon: true },
     { label: "Venues", href: "/admin/venues", icon: "venues" },
-    { label: "Settings", icon: "settings", soon: true },
   ],
   organizer: [
     { label: "Dashboard", href: "/organizer", icon: "dashboard" },
     { label: "Create Event", href: "/organizer/events/new", icon: "create" },
     { label: "My Events", href: "/organizer/events", icon: "events" },
-    { label: "Attendees", icon: "users", soon: true },
-    { label: "Accreditation", icon: "accreditation", soon: true },
-    { label: "Analytics", icon: "analytics", soon: true },
-    { label: "Settings", icon: "settings", soon: true },
   ],
 };

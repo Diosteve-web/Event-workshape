@@ -4,8 +4,23 @@
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-slate-50 text-slate-800 antialiased; }
-  :focus-visible { @apply outline-none ring-2 ring-indigo-500 ring-offset-2; }
+  body {
+    @apply text-on-surface antialiased;
+    background-color: #f5f0ff;
+    background-image:
+      radial-gradient(ellipse at 10% 12%, rgba(196, 181, 253, .28), transparent 35%),
+      radial-gradient(ellipse at 88% 82%, rgba(224, 231, 255, .55), transparent 38%),
+      linear-gradient(135deg, #f5f0ff, #ede9fe 52%, #e0e7ff);
+    background-attachment: fixed;
+  }
+  :focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2; }
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-2xl border border-white/70 bg-white/75 backdrop-blur-xl;
+    box-shadow: 0 8px 32px rgba(109, 40, 217, .10);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

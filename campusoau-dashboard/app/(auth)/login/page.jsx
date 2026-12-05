@@ -17,6 +17,7 @@ import {
 } from "@/lib/firebase-client";
 import { fieldErrors } from "@/lib/format";
 import AuthFrame from "@/components/auth/AuthFrame";
+import GoogleIcon from "@/components/auth/GoogleIcon";
 import Button from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { Alert } from "@/components/ui/States";
@@ -164,9 +165,9 @@ function LoginForm() {
         loading={googleLoading}
         disabled={loading}
         onClick={onGoogleSignIn}
-        className="w-full border-slate-200 py-3"
+        className="w-full border-white/80 py-3"
       >
-        <span aria-hidden="true" className="font-extrabold text-blue-600">G</span>
+        <GoogleIcon />
         {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
       </Button>
 
