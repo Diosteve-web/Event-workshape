@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@googlemaps/google-maps-services-js": "^3.4.2",
+    "@upstash/redis": "^1.41.1",
     "axios": "^1.21.1",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
