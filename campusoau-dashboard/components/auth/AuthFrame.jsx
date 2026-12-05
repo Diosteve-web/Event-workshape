@@ -10,11 +10,10 @@ const highlights = [
 export default function AuthFrame({ eyebrow, title, description, children, footer }) {
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_10%_10%,rgba(196,181,253,.36),transparent_35%),linear-gradient(135deg,#f5f0ff,#ede9fe_52%,#e0e7ff)] lg:grid lg:grid-cols-2">
-      <aside className="relative hidden min-h-screen flex-col overflow-hidden bg-gradient-to-br from-[#1e1046] via-[#3b167a] to-[#6d28d9] px-10 py-9 text-white lg:flex xl:px-16 xl:py-12">
-        <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_22%_18%,rgba(196,181,253,.52),transparent_34%),radial-gradient(circle_at_85%_82%,rgba(250,204,21,.14),transparent_35%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.025)_1px,transparent_1px)] bg-[size:32px_32px]" />
-        </div>
+      <aside className="relative hidden min-h-screen flex-col overflow-hidden bg-[#28165c] px-10 py-9 text-white lg:flex xl:px-16 xl:py-12">
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/images/oau_gate_hero.jpg')" }} aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1e1046]/95 via-[#2e1065]/82 to-[#6d28d9]/55" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.025)_1px,transparent_1px)] bg-[size:32px_32px]" aria-hidden="true" />
         <Link href="/login" className="relative w-fit">
           <CampusLogo light size={46} />
           <span className="ml-[58px] block text-[10px] font-semibold uppercase tracking-[.18em] text-violet-200">Campus events, together</span>

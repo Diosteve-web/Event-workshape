@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Ban, CheckCircle2, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowUpCircle, Ban, CheckCircle2, ShieldCheck, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { isBanned } from "@/lib/format";
@@ -51,15 +51,22 @@ export default function UserControls({ user, onChanged, onDeleted }) {
           ? <Button size="sm" variant="secondary" icon={CheckCircle2} disabled={self} loading={busy && !dialog} onClick={unban}>Restore access</Button>
           : <Button size="sm" variant="secondary" icon={Ban} disabled={self} title={self ? selfTitle : undefined} onClick={() => { setError(""); setDialog({ type: "ban" }); }}>Suspend</Button>}
         {user.role === "organizer" && (
-          <Button size="sm" variant="secondary" icon={ShieldCheck} disabled={self} onClick={() => { setError(""); setDialog({ type: "verify" }); }}>
-            {user.isOrganizerVerified ? "Remove verified" : "Verify"}
-          </Button>
+          <>
+            <Button size="sm" variant="secondary" icon={ShieldCheck} disabled={self} onClick={() => { setError(""); setDialog({ type: "verify" }); }}>
+              {user.isOrganizerVerified ? "Remove verified" : "Verify"}
+            </Button>
+            <Button size="sm" variant="secondary" icon={ArrowUpCircle} disabled={self}
+              onClick={() => { setError(""); setDialog({ type: "role", role: "admin" }); }}>
+              Promote
+            </Button>
+          </>
         )}
         <Button size="sm" variant="secondary" icon={Trash2} className="text-red-600 hover:bg-red-50" disabled={self} title={self ? selfTitle : undefined} onClick={() => { setError(""); setDialog({ type: "delete" }); }}>Delete</Button>
       </div>
       {error && !dialog && <div className="mt-2"><Alert tone="error">{error}</Alert></div>}
 
-      <ConfirmDialog open={dialog?.type === "role"} title="Change role?" variant="primary" confirmLabel="Change role" loading={busy} error={error}
+      <ConfirmDialog open={dialog?.type === "role"} title={dialog?.role === "admin" ? "Promote this organizer?" : "Change role?"}
+        variant="primary" confirmLabel={dialog?.role === "admin" ? "Promote to admin" : "Change role"} loading={busy} error={error}
         message={`${user.fullname} will become ${dialog?.role}. Their permissions change immediately.`} onConfirm={changeRole} onCancel={() => setDialog(null)} />
       <ConfirmDialog open={dialog?.type === "ban"} title="Suspend this user?" confirmLabel="Suspend access" loading={busy} error={error}
         message={`${user.fullname} won't be able to sign in until access is restored.`} onConfirm={ban} onCancel={() => setDialog(null)} />
