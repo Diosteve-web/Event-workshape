@@ -23,6 +23,7 @@ export const NAV = {
   admin: [
     { label: "Dashboard", href: "/admin", icon: "dashboard" },
     { label: "Events", href: "/admin/events", icon: "events" },
+    { label: "Create Event", href: "/organizer/events/new", icon: "create" },
     { label: "Organizers", href: "/admin/organizers", icon: "organizers" },
     { label: "Users", href: "/admin/users", icon: "users" },
     { label: "Venues", href: "/admin/venues", icon: "venues" },

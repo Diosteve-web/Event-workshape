@@ -6,18 +6,15 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Alert } from "@/components/ui/States";
 
-const QUICK_QUESTIONS = [
-  "What events are coming up?",
-  "Which events need review?",
-  "How many organizers are registered?",
-];
-
 export default function CampusAssistant() {
   const { role } = useAuth();
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const quickQuestions = role === "admin"
+    ? ["What events are coming up?", "Which events need review?", "How many organizers are registered?"]
+    : ["What events are coming up?", "Which of my events need review?", "Summarize my upcoming events."];
 
   async function ask(value = question) {
     const query = value.trim();
@@ -57,7 +54,7 @@ export default function CampusAssistant() {
               <p>Ask about events, organizers, venues, or your dashboard. I’ll tell you when the data isn’t available.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {QUICK_QUESTIONS.map((item) => (
+              {quickQuestions.map((item) => (
                 <button key={item} type="button" onClick={() => ask(item)} disabled={loading}
                   className="rounded-full border border-violet-200 bg-white/80 px-3 py-1.5 text-left text-xs font-semibold text-violet-800 transition hover:bg-violet-100 disabled:opacity-50">
                   {item}
