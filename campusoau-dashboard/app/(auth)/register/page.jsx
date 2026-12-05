@@ -3,16 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { getRedirectResult } from "firebase/auth";
 import { authApi } from "@/lib/api";
 import {
-  canUsePopupFallback,
   clearPendingGoogleFlow,
   getFirebaseAuthErrorMessage,
   getGoogleAuth,
   readPendingGoogleFlow,
-  savePendingGoogleFlow,
-  shouldFallbackToPopup,
+  startGoogleSignIn,
 } from "@/lib/firebase-client";
 import AuthFrame from "@/components/auth/AuthFrame";
 import GoogleIcon from "@/components/auth/GoogleIcon";
@@ -153,25 +151,12 @@ export default function RegisterPage() {
     setGoogleLoading(true);
     try {
       const { auth, googleProvider } = getGoogleAuth();
-      savePendingGoogleFlow({
+      const firebaseUser = await startGoogleSignIn(auth, googleProvider, {
         mode: "organizer-signup",
         organizationName,
         organizationType,
       });
-
-      try {
-        // Primary flow: full-page redirect (no await before this call)
-        await signInWithRedirect(auth, googleProvider);
-        return;
-      } catch (redirectError) {
-        clearPendingGoogleFlow();
-        if (canUsePopupFallback() && shouldFallbackToPopup(redirectError)) {
-          const result = await signInWithPopup(auth, googleProvider);
-          await completeGoogleSignup(result.user, organizationName, organizationType);
-          return;
-        }
-        throw redirectError;
-      }
+      if (firebaseUser) await completeGoogleSignup(firebaseUser, organizationName, organizationType);
     } catch (requestError) {
       clearPendingGoogleFlow();
       const message = getFirebaseAuthErrorMessage(requestError);
@@ -223,7 +208,7 @@ export default function RegisterPage() {
           className="w-full border-white/80 py-3"
         >
           <GoogleIcon />
-          {googleLoading ? "Redirecting to Google..." : "Sign up with Google"}
+          {googleLoading ? "Opening Google sign-in..." : "Sign up with Google"}
         </Button>
 
         <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">

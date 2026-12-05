@@ -3,17 +3,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getRedirectResult, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { getRedirectResult } from "firebase/auth";
 import { Eye, EyeOff } from "lucide-react";
 import { authApi } from "@/lib/api";
 import {
-  canUsePopupFallback,
   clearPendingGoogleFlow,
   getFirebaseAuthErrorMessage,
   getGoogleAuth,
   readPendingGoogleFlow,
-  savePendingGoogleFlow,
-  shouldFallbackToPopup,
+  startGoogleSignIn,
 } from "@/lib/firebase-client";
 import { fieldErrors } from "@/lib/format";
 import AuthFrame from "@/components/auth/AuthFrame";
@@ -126,21 +124,8 @@ function LoginForm() {
 
     try {
       const { auth, googleProvider } = getGoogleAuth();
-      savePendingGoogleFlow({ mode: "login" });
-
-      try {
-        // Primary flow: full-page redirect (no await before this call)
-        await signInWithRedirect(auth, googleProvider);
-        return;
-      } catch (redirectError) {
-        clearPendingGoogleFlow();
-        if (canUsePopupFallback() && shouldFallbackToPopup(redirectError)) {
-          const result = await signInWithPopup(auth, googleProvider);
-          await completeGoogleLogin(result.user);
-          return;
-        }
-        throw redirectError;
-      }
+      const firebaseUser = await startGoogleSignIn(auth, googleProvider, { mode: "login" });
+      if (firebaseUser) await completeGoogleLogin(firebaseUser);
     } catch (requestError) {
       clearPendingGoogleFlow();
       handleGoogleError(requestError);
@@ -168,7 +153,7 @@ function LoginForm() {
         className="w-full border-white/80 py-3"
       >
         <GoogleIcon />
-        {googleLoading ? "Redirecting to Google..." : "Continue with Google"}
+        {googleLoading ? "Opening Google sign-in..." : "Continue with Google"}
       </Button>
 
       <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">
