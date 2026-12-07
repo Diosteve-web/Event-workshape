@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, CalendarPlus, Check, MapPin, Pencil, Search, Trash2, UserRound, X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -37,9 +37,9 @@ function workflowStatus(event) {
   return event.approvalStatus || (event.isPublished ? "approved" : "draft");
 }
 
-export default function EventsManager({ scope, initialStatus = "all" }) {
+export default function EventsManager({ scope, initialStatus = "all", initialSearch = "" }) {
   const all = scope === "all";
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState(STATUS_TABS.some(([value]) => value === initialStatus) ? initialStatus : "all");
   const [page, setPage] = useState(1);
@@ -57,6 +57,11 @@ export default function EventsManager({ scope, initialStatus = "all" }) {
   const [reviewTarget, setReviewTarget] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    setSearch(initialSearch);
+    setPage(1);
+  }, [initialSearch]);
 
   let events = data?.data?.events ?? [];
   if (!all) {
