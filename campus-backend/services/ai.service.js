@@ -8,7 +8,10 @@ const searchFiltersSchema = z.object({
   dateFrom: z.string().datetime().optional(),
   dateTo: z.string().datetime().optional(),
   isUpcoming: z.boolean().optional().default(false),
-});
+}).refine(
+  (filters) => !filters.dateFrom || !filters.dateTo || filters.dateFrom <= filters.dateTo,
+  "AI returned a reversed date range."
+);
 
 const eventDraftSchema = z.object({
   title: z.string().trim().min(3).max(120),

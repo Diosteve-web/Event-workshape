@@ -28,8 +28,10 @@ export const aiSearch = asyncHandler(async (req, res) => {
     ];
   }
   const startTime = {};
-  if (filters.isUpcoming) startTime.$gte = new Date();
-  if (filters.dateFrom) startTime.$gte = new Date(filters.dateFrom);
+  const lowerBounds = [];
+  if (filters.isUpcoming) lowerBounds.push(new Date());
+  if (filters.dateFrom) lowerBounds.push(new Date(filters.dateFrom));
+  if (lowerBounds.length) startTime.$gte = new Date(Math.max(...lowerBounds.map(Number)));
   if (filters.dateTo) startTime.$lte = new Date(filters.dateTo);
   if (Object.keys(startTime).length) mongoFilter.startTime = startTime;
 
