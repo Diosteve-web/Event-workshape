@@ -58,6 +58,11 @@ export default function VenueForm({ initial, submitLabel, onSubmit, onCancel }) 
 
   useEffect(() => {
     const query = search.trim();
+    if (selectedPlace) {
+      setPlaces([]);
+      setSearching(false);
+      return undefined;
+    }
     if (query.length < 3) {
       setPlaces([]);
       setSearchError("");
@@ -83,7 +88,7 @@ export default function VenueForm({ initial, submitLabel, onSubmit, onCancel }) 
       active = false;
       clearTimeout(timeout);
     };
-  }, [search]);
+  }, [search, selectedPlace]);
 
   const setField = (field) => (event) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));

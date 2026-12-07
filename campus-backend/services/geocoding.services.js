@@ -66,7 +66,8 @@ export async function getPlaceById(placeId) {
       },
       timeout: 8000,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw new ApiError(502, "Could not verify the selected campus place.");
   }
   const place = (response.data?.features || []).map(normalizeFeature).find(Boolean);
@@ -90,7 +91,8 @@ export async function reverseGeocode(latitude, longitude) {
       },
       timeout: 8000,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
     throw new ApiError(502, "Could not find a campus place at that map point.");
   }
   const place = (response.data?.features || []).map(normalizeFeature).find(Boolean);
