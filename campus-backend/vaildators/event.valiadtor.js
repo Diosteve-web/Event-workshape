@@ -15,6 +15,12 @@ const categorySchema = z.enum([
   "religious",
   "other",
 ]);
+const eventCoverImagePublicIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .startsWith("campusoau/events/");
 
 export const createEventSchema = z
   .object({
@@ -29,6 +35,7 @@ export const createEventSchema = z
     category: categorySchema.optional().default("other"),
     capacity: z.coerce.number().int().positive().nullable().optional(),
     coverImage: z.string().url().nullable().optional(),
+    coverImagePublicId: eventCoverImagePublicIdSchema.nullable().optional(),
     tags: z.array(z.string().trim().max(30)).max(10).optional(),
     saveDraft: z.boolean().optional().default(false),
   })
@@ -47,6 +54,7 @@ export const updateEventSchema = z
     category: categorySchema.optional(),
     capacity: z.coerce.number().int().positive().nullable().optional(),
     coverImage: z.string().url().nullable().optional(),
+    coverImagePublicId: eventCoverImagePublicIdSchema.nullable().optional(),
     tags: z.array(z.string().trim().max(30)).max(10).optional(),
   })
   .refine((data) => Object.keys(data).length > 0, "At least one field is required.");

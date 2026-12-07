@@ -45,6 +45,7 @@ const eventSchema = new mongoose.Schema(
 
     capacity: { type: Number, default: null },
     coverImage: { type: String, default: null },
+    coverImagePublicId: { type: String, default: null },
 
     isPublished: { type: Boolean, default: false },
     isCancelled: { type: Boolean, default: false },

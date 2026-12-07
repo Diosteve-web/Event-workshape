@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, MapPin, Search, Trash2, Upload } from "lucide-react";
 import { api } from "@/lib/api";
+import { uploadCloudinaryImage } from "@/lib/cloudinary";
 import { fieldErrors, getCoords } from "@/lib/format";
 import Button from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
@@ -118,14 +119,6 @@ export default function VenueForm({ initial, submitLabel, onSubmit, onCancel }) 
 
   async function uploadFile(file) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFormError("Choose an image file.");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setFormError("Each image must be 8 MB or smaller.");
-      return;
-    }
     if (images.length >= 8) {
       setFormError("A venue can have up to 8 images.");
       return;
@@ -134,26 +127,10 @@ export default function VenueForm({ initial, submitLabel, onSubmit, onCancel }) 
     setUploading(true);
     setFormError("");
     try {
-      const signatureResponse = await api.post("/uploads/signature", {});
-      const signature = signatureResponse.data;
-      const body = new FormData();
-      body.append("file", file);
-      body.append("api_key", signature.apiKey);
-      body.append("timestamp", String(signature.timestamp));
-      body.append("folder", signature.folder);
-      body.append("signature", signature.signature);
-
-      const response = await fetch(
-        `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/image/upload`,
-        { method: "POST", body }
-      );
-      const result = await response.json();
-      if (!response.ok || !result.secure_url || !result.public_id) {
-        throw new Error(result.error?.message || "The image upload failed.");
-      }
+      const result = await uploadCloudinaryImage(file, "venue");
       setImages((current) => [
         ...current,
-        { url: result.secure_url, publicId: result.public_id },
+        result,
       ]);
     } catch (error) {
       setFormError(error.message || "The image could not be uploaded.");
@@ -179,6 +156,8 @@ export default function VenueForm({ initial, submitLabel, onSubmit, onCancel }) 
         category: form.category,
         description: form.description.trim(),
         placeId: selectedPlace.placeId,
+        lat: selectedPlace.latitude,
+        lng: selectedPlace.longitude,
         images,
       });
     } catch (error) {

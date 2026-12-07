@@ -22,9 +22,13 @@ function normalizeFeature(feature) {
     return null;
   }
   return {
+    id: properties.place_id,
     placeId: properties.place_id,
     name: properties.name || properties.address_line1 || properties.formatted,
+    address: properties.formatted,
     displayName: properties.formatted,
+    lat: latitude,
+    lng: longitude,
     latitude,
     longitude,
     category: properties.categories?.[0] || null,

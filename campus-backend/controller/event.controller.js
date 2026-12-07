@@ -13,6 +13,7 @@ export const createEvent = asyncHandler(async (req, res) => {
     endTime,
     capacity,
     coverImage,
+    coverImagePublicId,
     tags,
     saveDraft = false,
   } = req.body;
@@ -38,6 +39,7 @@ export const createEvent = asyncHandler(async (req, res) => {
     endTime,
     capacity,
     coverImage,
+    coverImagePublicId,
     tags,
     organizer: req.user._id,
     isPublished: isAdmin && !saveDraft,

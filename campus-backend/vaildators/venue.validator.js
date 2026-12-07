@@ -10,6 +10,7 @@ const imageSchema = z.object({
   }, "Venue images must be hosted on Cloudinary."),
   publicId: z.string().trim().min(1).max(255).startsWith("campusoau/venues/"),
 });
+const imagesSchema = z.array(imageSchema).max(8);
 
 const venueFields = {
   name: z
@@ -30,8 +31,10 @@ const venueFields = {
     ])
     .default("other"),
   description: z.string().trim().max(500, "Description is too long.").optional(),
-  placeId: z.string().trim().min(1).max(255),
-  images: z.array(imageSchema).max(8).optional().default([]),
+  placeId: z.string().trim().min(1).max(255).optional(),
+  lat: z.number().min(7.47).max(7.55),
+  lng: z.number().min(4.49).max(4.57),
+  images: imagesSchema.optional().default([]),
 };
 
 export const createVenueSchema = z.object(venueFields);
@@ -59,6 +62,12 @@ export const updateVenueSchema = z
     category: venueFields.category.optional(),
     description: venueFields.description,
     placeId: venueFields.placeId.optional(),
-    images: venueFields.images,
+    lat: venueFields.lat.optional(),
+    lng: venueFields.lng.optional(),
+    images: imagesSchema.optional(),
+  })
+  .refine((data) => (data.lat === undefined) === (data.lng === undefined), {
+    message: "Latitude and longitude must be provided together.",
+    path: ["lat"],
   })
   .refine((data) => Object.keys(data).length > 0, "At least one field is required.");

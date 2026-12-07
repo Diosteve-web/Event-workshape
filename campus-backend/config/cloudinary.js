@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import axios from "axios";
 import { ApiError } from "../utils/ApiError.js";
 
-const CLOUDINARY_FOLDER = "campusoau/venues";
+const CLOUDINARY_FOLDERS = Object.freeze({
+  venue: "campusoau/venues",
+  event: "campusoau/events",
+});
 
 function getCloudinaryConfig() {
   const { CLOUDINARY_CLOUD_NAME: cloudName, CLOUDINARY_API_KEY: apiKey, CLOUDINARY_API_SECRET: apiSecret } =
@@ -22,22 +25,24 @@ function signParameters(parameters, apiSecret) {
   return createHash("sha1").update(`${serialized}${apiSecret}`).digest("hex");
 }
 
-export function createImageUploadSignature() {
+export function createImageUploadSignature(kind = "venue") {
+  const folder = CLOUDINARY_FOLDERS[kind];
+  if (!folder) throw new ApiError(400, "Invalid image upload type.");
   const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
   const timestamp = Math.floor(Date.now() / 1000);
-  const parameters = { folder: CLOUDINARY_FOLDER, timestamp };
+  const parameters = { folder, timestamp };
   return {
     cloudName,
     apiKey,
     timestamp,
-    folder: CLOUDINARY_FOLDER,
+    folder,
     signature: signParameters(parameters, apiSecret),
   };
 }
 
 export async function destroyVenueImage(publicId) {
   const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
-  if (typeof publicId !== "string" || !publicId.startsWith(`${CLOUDINARY_FOLDER}/`)) {
+  if (typeof publicId !== "string" || !publicId.startsWith(`${CLOUDINARY_FOLDERS.venue}/`)) {
     throw new ApiError(400, "Invalid venue image ID.");
   }
   const timestamp = Math.floor(Date.now() / 1000);

@@ -2,7 +2,6 @@ import Venue from "../model/Venue.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import {
-  getPlaceById,
   reverseGeocode,
   searchPlaces,
 } from "../services/geocoding.services.js";
@@ -32,8 +31,7 @@ export const getVenue = asyncHandler(async (req, res) => {
 });
 
 export const createVenue = asyncHandler(async (req, res) => {
-  const { name, category, description, placeId, images } = req.body;
-  const place = await getPlaceById(placeId);
+  const { name, category, description, placeId, lat, lng, images } = req.body;
 
   const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const existing = await Venue.findOne({ name: { $regex: `^${escapedName}$`, $options: "i" } });
@@ -44,10 +42,10 @@ export const createVenue = asyncHandler(async (req, res) => {
     category,
     description,
     images,
-    geoapifyPlaceId: place.placeId,
+    geoapifyPlaceId: placeId || null,
     location: {
       type: "Point",
-      coordinates: [place.longitude, place.latitude],
+      coordinates: [lng, lat],
     },
     createdBy: req.user.id,
     isVerified: req.user.role === "admin",
@@ -82,15 +80,16 @@ export const updateVenue = asyncHandler(async (req, res) => {
   const venue = await Venue.findById(req.params.id);
   if (!venue || !venue.isActive) throw new ApiError(404, "Venue not found.");
 
-  const { name, category, description, placeId, images } = req.body;
+  const { name, category, description, placeId, lat, lng, images } = req.body;
   if (name !== undefined) venue.name = name;
   if (category !== undefined) venue.category = category;
   if (description !== undefined) venue.description = description;
   if (images !== undefined) venue.images = images;
+  if (lat !== undefined && lng !== undefined) {
+    venue.location.coordinates = [lng, lat];
+  }
   if (placeId !== undefined) {
-    const place = await getPlaceById(placeId);
-    venue.location.coordinates = [place.longitude, place.latitude];
-    venue.geoapifyPlaceId = place.placeId;
+    venue.geoapifyPlaceId = placeId;
   }
 
   await venue.save();
