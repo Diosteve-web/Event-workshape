@@ -32,3 +32,19 @@ export const aiRagSchema = z.object({
     .min(3, "Your question must be at least 3 characters.")
     .max(500, "Your question is too long."),
 });
+
+export const aiSearchQuerySchema = z.object({
+  q: z
+    .string({ required_error: "Search query is required." })
+    .trim()
+    .min(3, "Search query must be at least 3 characters.")
+    .max(300, "Search query is too long."),
+});
+
+export const aiDraftSchema = z.object({
+  prompt: z
+    .string({ required_error: "Describe the event you want to create." })
+    .trim()
+    .min(10, "Please provide a little more detail.")
+    .max(1000, "Event description is too long."),
+});

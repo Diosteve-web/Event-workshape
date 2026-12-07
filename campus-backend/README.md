@@ -14,5 +14,13 @@
 - An organizer edit returns the event to pending review and hides it from the public directory until it is approved again. Existing events without an `approvalStatus` remain compatible: published events are treated as approved and unpublished events as drafts.
 - Admin event review uses `GET /api/admin/events?status=pending` and `PATCH /api/admin/events/:id/review` with `{ "action": "approve" }` or `{ "action": "reject", "note": "..." }`.
 - Admins can verify an organizer separately from verifying their email with `PATCH /api/admin/users/:id/verify` and `{ "verified": true }`. Organizer verification does not alter email verification or login access.
-- `POST /api/ai/rag` is available to organizers and admins. It retrieves current events and venue data from MongoDB before asking the model to answer. Organizers receive only their own event records; admins receive dashboard-wide event and organizer summaries.
-- `POST /api/ai/describe` generates an event description from the organizer's supplied title and notes. Both AI routes require `OPENAI_API_KEY` and use `OPENAI_MODEL` when configured.
+- The AI features use `config/ai-router.json` for ordered `fast` and `smart` model fallbacks. Set any provider keys from `.env.example`; `OPENAI_AI` remains supported as a legacy fallback for `OPENAI_API_KEY`. Provider/model status is available to admins at `GET /api/ai/health`; it never returns API keys.
+- `POST /api/ai/rag` retrieves current events and venue data from MongoDB before answering. Organizers receive only their own event records; admins receive dashboard-wide event and organizer summaries.
+- `POST /api/ai/describe` generates an event description, `POST /api/ai/draft-event` turns organizer notes into a validated draft, and `GET` or `POST /api/ai/search` supports natural-language event search.
+
+## Campus venues and images
+
+- Set `GEOAPIFY_API_KEY` on the backend. `GET /api/venues/search-places?q=...` and `GET /api/venues/reverse-geocode?lat=...&lng=...` return only verified results inside the configured OAU bounds in `config/campus.config.js`.
+- Venue creation and location updates accept a Geoapify `placeId`, not user-entered coordinates. The backend resolves the ID and stores the location in the existing GeoJSON `Venue` model used by events and navigation.
+- Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` on the backend. Admins request `POST /api/uploads/signature`, upload directly to Cloudinary, and save the returned image URL and public ID with a venue. The API secret is never sent to the browser.
+- Walking graph edges use `Path` records. Admins can add a verified edge with `POST /api/navigation/paths`; authenticated users can request the shortest existing graph path with `GET /api/navigation/route?from=<venueId>&to=<venueId>`. No graph edges are fabricated when a venue is added.

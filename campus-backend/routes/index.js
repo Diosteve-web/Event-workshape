@@ -8,6 +8,7 @@ import groupRoutes from "./group.routes.js";
 import navigationRoutes from "./navigation.routes.js";
 import notificationRoutes from "./notification.routes.js";
 import aiRoutes from "./ai.routes.js";
+import uploadRoutes from "./upload.routes.js";
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use("/groups", groupRoutes);
 router.use("/navigation", navigationRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/ai", aiRoutes);
+router.use("/uploads", uploadRoutes);
 
 export default router;

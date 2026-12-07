@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { ImageIcon, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { getCoords } from "@/lib/format";
@@ -51,7 +51,13 @@ export default function VenuesManager() {
                     {v.category && <Badge tone="indigo">{v.category}</Badge>}
                   </div>
                   {v.description && <p className="mt-2 line-clamp-3 text-sm text-slate-500">{v.description}</p>}
-                  {c && <p className="mt-2 flex items-center gap-1 text-xs text-slate-400"><MapPin className="h-3.5 w-3.5" aria-hidden />{Number(c.latitude).toFixed(5)}, {Number(c.longitude).toFixed(5)}</p>}
+                  {c && <p className="mt-2 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3.5 w-3.5" aria-hidden />Campus location selected</p>}
+                  {v.needsReview && <Badge tone="amber">Needs review</Badge>}
+                  {v.images?.length > 0 && (
+                    <p className="mt-2 flex items-center gap-1 text-xs text-slate-400">
+                      <ImageIcon className="h-3.5 w-3.5" aria-hidden />{v.images.length} image{v.images.length === 1 ? "" : "s"}
+                    </p>
+                  )}
                 </div>
                 <div className="mt-4 flex gap-2">
                   <Button size="sm" variant="secondary" icon={Pencil} aria-label={`Edit ${v.name}`} onClick={() => setEditing(v)}>Edit</Button>

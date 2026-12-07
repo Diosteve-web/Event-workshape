@@ -3,6 +3,9 @@ import { protect, restrictTo } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middlware.js";
 import {
 	createVenueSchema,
+	confirmPlaceSchema,
+	reverseGeocodeQuerySchema,
+	searchPlacesQuerySchema,
 	updateVenueSchema,
 } from "../vaildators/venue.validator.js";
 import {
@@ -11,13 +14,17 @@ import {
 	createVenue,
 	updateVenue,
 	deleteVenue,
+	confirmPlaceForVenue,
+	reverseGeocodeVenuePoint,
 	searchPlacesForVenue,
 } from "../controller/venue.controller.js";
 
 const router = Router();
 
 router.get("/", listVenues);
-router.get("/search-places", protect, searchPlacesForVenue);
+router.get("/search-places", protect, validate(searchPlacesQuerySchema, "query"), searchPlacesForVenue);
+router.post("/confirm-place", protect, restrictTo("admin"), validate(confirmPlaceSchema), confirmPlaceForVenue);
+router.get("/reverse-geocode", protect, validate(reverseGeocodeQuerySchema, "query"), reverseGeocodeVenuePoint);
 router.get("/:id", getVenue);
 router.post("/", protect, restrictTo("admin"), validate(createVenueSchema), createVenue);
 router.patch(

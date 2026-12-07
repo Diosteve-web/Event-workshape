@@ -1,11 +1,19 @@
 import { Router } from "express";
 import { protect, restrictTo } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middlware.js";
-import { aiSearchSchema, aiDescribeSchema, aiRagSchema } from "../vaildators/ai.valiadtor.js";
+import {
+  aiSearchSchema,
+  aiSearchQuerySchema,
+  aiDescribeSchema,
+  aiRagSchema,
+  aiDraftSchema,
+} from "../vaildators/ai.valiadtor.js";
 import {
   aiSearch,
   aiDescribe,
   aiRag,
+  aiDraftEvent,
+  aiHealth,
 } from "../controller/ai.controller.js";
 
 const router = Router();
@@ -15,6 +23,13 @@ router.post(
   "/search",
   protect,
   validate(aiSearchSchema),
+  aiSearch
+);
+
+router.get(
+  "/search",
+  protect,
+  validate(aiSearchQuerySchema, "query"),
   aiSearch
 );
 
@@ -34,5 +49,15 @@ router.post(
   validate(aiRagSchema),
   aiRag
 );
+
+router.post(
+  "/draft-event",
+  protect,
+  restrictTo("organizer", "admin"),
+  validate(aiDraftSchema),
+  aiDraftEvent
+);
+
+router.get("/health", protect, restrictTo("admin"), aiHealth);
 
 export default router;

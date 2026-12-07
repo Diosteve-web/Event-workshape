@@ -15,6 +15,16 @@ const venueSchema = new mongoose.Schema(
     },
     description: { type: String, trim: true, maxlength: 500 },
 
+    images: {
+      type: [
+        {
+          url: { type: String, required: true, trim: true },
+          publicId: { type: String, required: true, trim: true },
+        },
+      ],
+      default: [],
+    },
+
     location: {
       type: {
         type: String,
@@ -26,6 +36,7 @@ const venueSchema = new mongoose.Schema(
         required: true,
       },
     },
+    geoapifyPlaceId: { type: String, trim: true, default: null },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -34,6 +45,7 @@ const venueSchema = new mongoose.Schema(
     },
 
     isVerified: { type: Boolean, default: false },
+    needsReview: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

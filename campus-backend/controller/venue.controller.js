@@ -1,7 +1,12 @@
 import Venue from "../model/Venue.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
-import { searchPlaces } from "../services/geocoding.services.js";
+import {
+  getPlaceById,
+  reverseGeocode,
+  searchPlaces,
+} from "../services/geocoding.services.js";
+import { selectBestPlace } from "../services/placeAI.service.js";
 
 export const listVenues = asyncHandler(async (req, res) => {
   const { search } = req.query;
@@ -12,7 +17,7 @@ export const listVenues = asyncHandler(async (req, res) => {
   }
 
   const venues = await Venue.find(filter)
-    .select("_id name category location isVerified")
+    .select("_id name category description images location geoapifyPlaceId isVerified needsReview")
     .sort({ isVerified: -1, name: 1 })
     .limit(50);
 
@@ -27,18 +32,22 @@ export const getVenue = asyncHandler(async (req, res) => {
 });
 
 export const createVenue = asyncHandler(async (req, res) => {
-  const { name, category, description, latitude, longitude } = req.body;
+  const { name, category, description, placeId, images } = req.body;
+  const place = await getPlaceById(placeId);
 
-  const existing = await Venue.findOne({ name: { $regex: `^${name.trim()}$`, $options: "i" } });
+  const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const existing = await Venue.findOne({ name: { $regex: `^${escapedName}$`, $options: "i" } });
   if (existing) throw new ApiError(409, `A venue named "${name}" already exists.`);
 
   const venue = await Venue.create({
-    name,
+    name: name.trim(),
     category,
     description,
+    images,
+    geoapifyPlaceId: place.placeId,
     location: {
       type: "Point",
-      coordinates: [longitude, latitude],
+      coordinates: [place.longitude, place.latitude],
     },
     createdBy: req.user.id,
     isVerified: req.user.role === "admin",
@@ -57,20 +66,31 @@ export const searchPlacesForVenue = asyncHandler(async (req, res) => {
   res.json({ success: true, count: results.length, data: { results } });
 });
 
+export const confirmPlaceForVenue = asyncHandler(async (req, res) => {
+  const { q } = req.body;
+  const results = await searchPlaces(q.trim());
+  const selectedPlace = await selectBestPlace(q.trim(), results);
+  res.json({ success: true, data: { selectedPlace, results } });
+});
+
+export const reverseGeocodeVenuePoint = asyncHandler(async (req, res) => {
+  const place = await reverseGeocode(Number(req.query.lat), Number(req.query.lng));
+  res.json({ success: true, data: { place } });
+});
+
 export const updateVenue = asyncHandler(async (req, res) => {
   const venue = await Venue.findById(req.params.id);
   if (!venue || !venue.isActive) throw new ApiError(404, "Venue not found.");
 
-  const { name, category, description, latitude, longitude } = req.body;
+  const { name, category, description, placeId, images } = req.body;
   if (name !== undefined) venue.name = name;
   if (category !== undefined) venue.category = category;
   if (description !== undefined) venue.description = description;
-  if (latitude !== undefined || longitude !== undefined) {
-    const [currentLongitude, currentLatitude] = venue.location.coordinates;
-    venue.location.coordinates = [
-      longitude ?? currentLongitude,
-      latitude ?? currentLatitude,
-    ];
+  if (images !== undefined) venue.images = images;
+  if (placeId !== undefined) {
+    const place = await getPlaceById(placeId);
+    venue.location.coordinates = [place.longitude, place.latitude];
+    venue.geoapifyPlaceId = place.placeId;
   }
 
   await venue.save();

@@ -1,6 +1,17 @@
 import { z } from "zod";
 
-export const createVenueSchema = z.object({
+const imageSchema = z.object({
+  url: z.string().url().max(2048).refine((value) => {
+    try {
+      return new URL(value).hostname === "res.cloudinary.com";
+    } catch {
+      return false;
+    }
+  }, "Venue images must be hosted on Cloudinary."),
+  publicId: z.string().trim().min(1).max(255).startsWith("campusoau/venues/"),
+});
+
+const venueFields = {
   name: z
     .string({ required_error: "Venue name is required." })
     .trim()
@@ -19,40 +30,35 @@ export const createVenueSchema = z.object({
     ])
     .default("other"),
   description: z.string().trim().max(500, "Description is too long.").optional(),
-  latitude: z
-    .number({ required_error: "Latitude is required." })
-    .min(-90, "Latitude must be between -90 and 90.")
-    .max(90, "Latitude must be between -90 and 90."),
-  longitude: z
-    .number({ required_error: "Longitude is required." })
-    .min(-180, "Longitude must be between -180 and 180.")
-    .max(180, "Longitude must be between -180 and 180."),
-});
+  placeId: z.string().trim().min(1).max(255),
+  images: z.array(imageSchema).max(8).optional().default([]),
+};
+
+export const createVenueSchema = z.object(venueFields);
 
 export const searchPlacesQuerySchema = z.object({
   q: z
     .string({ required_error: "Search query is required." })
     .trim()
-    .min(3, "Search query must be at least 3 characters."),
+    .min(3, "Search query must be at least 3 characters.")
+    .max(150, "Search query is too long."),
+});
+
+export const confirmPlaceSchema = z.object({
+  q: z.string().trim().min(3).max(150),
+});
+
+export const reverseGeocodeQuerySchema = z.object({
+  lat: z.coerce.number().min(7.47).max(7.55),
+  lng: z.coerce.number().min(4.49).max(4.57),
 });
 
 export const updateVenueSchema = z
   .object({
-    name: z.string().trim().min(2).max(150).optional(),
-    category: z
-      .enum([
-        "lecture_hall",
-        "event_center",
-        "faculty",
-        "library",
-        "hostel",
-        "cafeteria",
-        "sports",
-        "other",
-      ])
-      .optional(),
-    description: z.string().trim().max(500).optional(),
-    latitude: z.number().min(-90).max(90).optional(),
-    longitude: z.number().min(-180).max(180).optional(),
+    name: venueFields.name.optional(),
+    category: venueFields.category.optional(),
+    description: venueFields.description,
+    placeId: venueFields.placeId.optional(),
+    images: venueFields.images,
   })
   .refine((data) => Object.keys(data).length > 0, "At least one field is required.");

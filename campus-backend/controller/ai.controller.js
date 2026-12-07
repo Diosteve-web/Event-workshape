@@ -2,25 +2,36 @@ import Event from "../model/Event.model.js";
 import User from "../model/User.model.js";
 import Venue from "../model/Venue.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { ApiError } from "../utils/ApiError.js";
 import {
   parseSearchQuery,
   generateEventDescription,
+  generateEventDraft,
   answerCampusQuestion,
 } from "../services/ai.service.js";
+import { getRouterStatus } from "../services/llmRouter.service.js";
 
 export const aiSearch = asyncHandler(async (req, res) => {
-  const { query } = req.body;
+  const query = req.method === "GET" ? req.query.q : req.body.query;
+  if (typeof query !== "string" || query.trim().length < 3 || query.length > 300) {
+    throw new ApiError(400, "Search query must be between 3 and 300 characters.");
+  }
   const filters = await parseSearchQuery(query);
 
   const mongoFilter = { isPublished: true, isCancelled: false };
   if (filters.category) mongoFilter.category = filters.category;
   if (filters.keywords) {
+    const escaped = filters.keywords.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     mongoFilter.$or = [
-      { title: { $regex: filters.keywords, $options: "i" } },
-      { description: { $regex: filters.keywords, $options: "i" } },
+      { title: { $regex: escaped, $options: "i" } },
+      { description: { $regex: escaped, $options: "i" } },
     ];
   }
-  if (filters.isUpcoming) mongoFilter.startTime = { $gte: new Date() };
+  const startTime = {};
+  if (filters.isUpcoming) startTime.$gte = new Date();
+  if (filters.dateFrom) startTime.$gte = new Date(filters.dateFrom);
+  if (filters.dateTo) startTime.$lte = new Date(filters.dateTo);
+  if (Object.keys(startTime).length) mongoFilter.startTime = startTime;
 
   const events = await Event.find(mongoFilter)
     .populate("venue", "name category location")
@@ -137,4 +148,14 @@ export const aiRag = asyncHandler(async (req, res) => {
 
   const answer = await answerCampusQuestion({ query, context });
   res.json({ success: true, data: { answer, scope: context.scope } });
+});
+
+export const aiDraftEvent = asyncHandler(async (req, res) => {
+  const { prompt } = req.body;
+  const draft = await generateEventDraft(prompt);
+  res.json({ success: true, data: { draft } });
+});
+
+export const aiHealth = asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: getRouterStatus() });
 });
