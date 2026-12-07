@@ -19,6 +19,7 @@ export const PROXY_ALLOWLIST = [
   /^venues(\/(search-places|confirm-place|reverse-geocode|[^/]+))?$/,
   /^uploads\/(signature|delete-image)$/,
   /^navigation\/(map-overview|route|route-to-venue|paths)$/,
+  /^notifications(\/(read-all|[^/]+\/read))?$/,
 ];
 
 export const NAV = {
