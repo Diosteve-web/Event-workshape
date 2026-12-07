@@ -118,7 +118,11 @@ export const createCampusPath = asyncHandler(async (req, res) => {
   const existingPath = await Path.findOne({
     $or: [
       { fromVenue, toVenue },
-      { fromVenue: toVenue, toVenue: fromVenue, bidirectional: true },
+      {
+        fromVenue: toVenue,
+        toVenue: fromVenue,
+        ...(bidirectional ? {} : { bidirectional: true }),
+      },
     ],
   });
   if (existingPath) throw new ApiError(409, "A path already connects these venues.");
