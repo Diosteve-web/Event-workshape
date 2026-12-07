@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { Bot, Send, Sparkles, UserRound } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAsync } from "@/lib/hooks";
 import { useAuth } from "@/context/AuthContext";
 import { Alert } from "@/components/ui/States";
 
 export default function CampusAssistant() {
   const { role } = useAuth();
+  const digest = useAsync(() => api.get("/ai/digest"), []);
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,16 @@ export default function CampusAssistant() {
           <div className="my-auto">
             <div className="mb-4 flex items-start gap-3 rounded-2xl bg-violet-50/80 p-4 text-sm leading-6 text-violet-950">
               <Bot className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-              <p>Ask about events, organizers, venues, or your dashboard. I’ll tell you when the data isn’t available.</p>
+              <div>
+                <p className="mb-1 font-bold">Your dashboard digest</p>
+                {digest.loading && !digest.data ? (
+                  <p className="text-violet-800">Preparing an update from your live dashboard…</p>
+                ) : digest.error ? (
+                  <p role="alert" className="text-red-700">{digest.error.message}</p>
+                ) : (
+                  <p>{digest.data?.data?.digest}</p>
+                )}
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               {quickQuestions.map((item) => (

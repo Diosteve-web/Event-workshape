@@ -13,6 +13,7 @@ import {
   aiDescribe,
   aiRag,
   aiDraftEvent,
+  aiDigest,
   aiHealth,
 } from "../controller/ai.controller.js";
 
@@ -58,6 +59,7 @@ router.post(
   aiDraftEvent
 );
 
+router.get("/digest", protect, restrictTo("organizer", "admin"), aiDigest);
 router.get("/health", protect, restrictTo("admin"), aiHealth);
 
 export default router;

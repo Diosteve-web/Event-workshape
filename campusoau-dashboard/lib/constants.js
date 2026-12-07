@@ -12,7 +12,7 @@ export const ROLE_LABELS = { student: "Student", organizer: "Organizer", admin: 
 export const PROXY_ALLOWLIST = [
   /^auth\/(me|logout)$/,
   /^events(\/[^/]+)?$/,
-  /^ai\/(search|describe|rag|draft-event|health)$/,
+  /^ai\/(search|describe|rag|draft-event|digest|health)$/,
   /^admin\/stats$/,
   /^admin\/events(\/[^/]+\/review)?$/,
   /^admin\/users(\/[^/]+(\/(role|ban|verify))?)?$/,

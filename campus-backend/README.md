@@ -15,6 +15,7 @@
 - Admin event review uses `GET /api/admin/events?status=pending` and `PATCH /api/admin/events/:id/review` with `{ "action": "approve" }` or `{ "action": "reject", "note": "..." }`.
 - Admins can verify an organizer separately from verifying their email with `PATCH /api/admin/users/:id/verify` and `{ "verified": true }`. Organizer verification does not alter email verification or login access.
 - The AI features use `config/ai-router.json` for ordered `fast` and `smart` model fallbacks. Set any provider keys from `.env.example`; `OPENAI_AI` remains supported as a legacy fallback for `OPENAI_API_KEY`. Provider/model status is available to admins at `GET /api/ai/health`; it never returns API keys.
+- `GET /api/ai/digest` returns an AI summary built from live, role-scoped dashboard counts. Organizers only receive their own event data.
 - `POST /api/ai/rag` retrieves current events and venue data from MongoDB before answering. Organizers receive only their own event records; admins receive dashboard-wide event and organizer summaries.
 - `POST /api/ai/describe` generates an event description, `POST /api/ai/draft-event` turns organizer notes into a validated draft, and `GET` or `POST /api/ai/search` supports natural-language event search.
 

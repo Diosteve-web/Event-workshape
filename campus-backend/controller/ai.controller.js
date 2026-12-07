@@ -158,6 +158,52 @@ export const aiDraftEvent = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { draft } });
 });
 
+export const aiDigest = asyncHandler(async (req, res) => {
+  const isAdmin = req.user.role === "admin";
+  const scope = isAdmin ? {} : { organizer: req.user._id };
+  const now = new Date();
+  const [totalEvents, pendingEvents, upcomingEvents, pendingVenueCount, recentEvents, userCounts] =
+    await Promise.all([
+      Event.countDocuments(scope),
+      Event.countDocuments({ ...scope, approvalStatus: "pending", isCancelled: { $ne: true } }),
+      Event.countDocuments({
+        ...scope,
+        isPublished: true,
+        isCancelled: false,
+        startTime: { $gte: now },
+      }),
+      isAdmin ? Venue.countDocuments({ isActive: true, needsReview: true }) : Promise.resolve(0),
+      Event.find({
+        ...scope,
+        ...(isAdmin ? { approvalStatus: "pending" } : { isPublished: true, startTime: { $gte: now } }),
+        isCancelled: { $ne: true },
+      })
+        .select("title category startTime approvalStatus")
+        .populate("venue", "name")
+        .sort({ startTime: 1 })
+        .limit(5),
+      isAdmin
+        ? Promise.all([
+            User.countDocuments(),
+            User.countDocuments({ role: "organizer" }),
+          ])
+        : Promise.resolve(null),
+    ]);
+
+  const context = {
+    generatedAt: now.toISOString(),
+    scope: isAdmin ? "all dashboard records" : "the signed-in organizer's own events",
+    events: { total: totalEvents, pending: pendingEvents, upcoming: upcomingEvents, examples: recentEvents },
+    pendingVenues: pendingVenueCount,
+    ...(userCounts ? { users: { total: userCounts[0], organizers: userCounts[1] } } : {}),
+  };
+  const digest = await answerCampusQuestion({
+    query: "Write a brief dashboard digest: summarize these exact counts and mention the most important items requiring attention. Do not invent details.",
+    context,
+  });
+  res.json({ success: true, data: { digest, scope: context.scope, generatedAt: context.generatedAt } });
+});
+
 export const aiHealth = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: getRouterStatus() });
 });
