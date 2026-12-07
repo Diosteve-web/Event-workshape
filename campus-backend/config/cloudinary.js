@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import axios from "axios";
 import { ApiError } from "../utils/ApiError.js";
 
@@ -30,19 +30,21 @@ export function createImageUploadSignature(kind = "venue") {
   if (!folder) throw new ApiError(400, "Invalid image upload type.");
   const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
   const timestamp = Math.floor(Date.now() / 1000);
-  const parameters = { folder, timestamp };
+  const publicId = `${kind}-${randomUUID()}`;
+  const parameters = { folder, public_id: publicId, timestamp };
   return {
     cloudName,
     apiKey,
     timestamp,
     folder,
+    publicId,
     signature: signParameters(parameters, apiSecret),
   };
 }
 
 export async function destroyVenueImage(publicId) {
   const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
-  if (typeof publicId !== "string" || !publicId.startsWith(`${CLOUDINARY_FOLDERS.venue}/`)) {
+  if (typeof publicId !== "string" || !publicId.startsWith("venue-")) {
     throw new ApiError(400, "Invalid venue image ID.");
   }
   const timestamp = Math.floor(Date.now() / 1000);

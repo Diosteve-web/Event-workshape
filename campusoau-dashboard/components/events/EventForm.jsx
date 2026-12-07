@@ -204,7 +204,11 @@ export default function EventForm({ initial, submitLabel, onSubmit, onCancel }) 
               accept="image/*"
               className="sr-only"
               disabled={uploadingPoster}
-              onChange={(event) => uploadPoster(event.target.files?.[0])}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                uploadPoster(file);
+              }}
             />
             {uploadingPoster ? (
               <Upload className="mb-2 h-6 w-6 animate-pulse text-violet-600" aria-hidden />

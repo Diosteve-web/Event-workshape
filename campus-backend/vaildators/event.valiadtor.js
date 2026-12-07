@@ -20,7 +20,7 @@ const eventCoverImagePublicIdSchema = z
   .trim()
   .min(1)
   .max(255)
-  .startsWith("campusoau/events/");
+  .startsWith("event-");
 
 export const createEventSchema = z
   .object({

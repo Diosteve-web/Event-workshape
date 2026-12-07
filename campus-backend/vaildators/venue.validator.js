@@ -8,7 +8,7 @@ const imageSchema = z.object({
       return false;
     }
   }, "Venue images must be hosted on Cloudinary."),
-  publicId: z.string().trim().min(1).max(255).startsWith("campusoau/venues/"),
+  publicId: z.string().trim().min(1).max(255).startsWith("venue-"),
 });
 const imagesSchema = z.array(imageSchema).max(8);
 

@@ -13,6 +13,7 @@ export async function uploadCloudinaryImage(file, kind) {
   body.append("api_key", signature.apiKey);
   body.append("timestamp", String(signature.timestamp));
   body.append("folder", signature.folder);
+  body.append("public_id", signature.publicId);
   body.append("signature", signature.signature);
 
   const response = await fetch(
